@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/course.dart';
 import '../models/term_calendar.dart';
+import '../widgets/reminder_feedback.dart';
 
 // TermCalendar represents civil dates at midnight UTC. 08:00 in Chongqing
 // is midnight UTC on the same date.
@@ -115,7 +116,7 @@ class ReportReminders {
             ],
           ),
         );
-        if (choice == null) return;
+        if (choice == null || (choice && enabled && !blocked)) return;
         method = choice ? 'enable' : 'disable';
       }
       final groups = <DateTime, Set<String>>{};
@@ -129,7 +130,15 @@ class ReportReminders {
         entries[item.key.millisecondsSinceEpoch.toString()] =
             '${item.value.join('、')}，请于${deadline.month}月${deadline.day}日截止前提交。';
       }
-      await _channel.invokeMethod<void>(method, {'entries': entries});
+      final allowed = await _channel.invokeMethod<bool>(method, {
+        'entries': entries,
+      });
+      if (!context.mounted || sync) return;
+      if (method == 'enable' && allowed == true) {
+        ReminderFeedback.show(context, enabled: true);
+      } else if (method == 'disable' && enabled) {
+        ReminderFeedback.show(context, enabled: false);
+      }
     } on PlatformException {
       if (context.mounted) {
         ScaffoldMessenger.of(context)

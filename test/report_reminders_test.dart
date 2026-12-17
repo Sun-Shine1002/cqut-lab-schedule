@@ -79,6 +79,56 @@ void main() {
     expect(entries.values.single, '牛顿环、光栅衍射，请于1月4日截止前提交。');
   });
 
+  testWidgets('仅在成功切换后显示顶部胶囊，2 秒后消失', (tester) async {
+    const channel = MethodChannel('cqut/report_reminders');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var enabled = false;
+    var allowed = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'status') {
+        return {'enabled': enabled, 'allowed': allowed};
+      }
+      enabled = call.method == 'enable';
+      return enabled && allowed;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: Text('课表'))),
+    );
+
+    Future<void> choose(String label) async {
+      final result = ReportReminders.configure(
+        tester.element(find.text('课表')),
+        TermCalendar.cqutFall2026,
+        [],
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pump();
+      await result;
+      await tester.pump(const Duration(milliseconds: 350));
+    }
+
+    await choose('暂不开启');
+    expect(find.text('提醒功能已关闭'), findsNothing);
+    await choose('开启提醒');
+    expect(find.text('提醒功能已开启'), findsNothing);
+    allowed = true;
+    enabled = false;
+    await choose('开启提醒');
+    final message = find.text('提醒功能已开启');
+    expect(tester.getCenter(message).dy, lessThan(100));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(message, findsNothing);
+    await choose('知道了');
+    expect(message, findsNothing);
+    await choose('关闭提醒');
+    expect(find.text('提醒功能已关闭'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('提醒功能已关闭'), findsNothing);
+  });
+
   test('实验次日起计四个工作日，提前一个自然日北京时间八点提醒', () {
     final calendar = TermCalendar(DateTime.utc(2026, 12, 28));
     final expected = [

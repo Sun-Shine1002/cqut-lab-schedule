@@ -16,6 +16,7 @@ import io.flutter.plugin.common.StandardMethodCodec
 import kotlin.math.abs
 
 class MainActivity : FlutterActivity() {
+    private val reportReminders by lazy { ReportReminders(this) }
     private val courseBackupFiles = CourseBackupFileChannel(this)
     private val courseDocuments = CourseDocumentChannel(this)
     private var schoolImportResult: MethodChannel.Result? = null
@@ -41,7 +42,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
-        ReportReminders(this).register(this, messenger)
+        reportReminders.register(this, messenger)
         courseBackupFiles.register(messenger)
         courseDocuments.register(messenger)
         AppUpdateChannel.register(this, messenger)
@@ -99,9 +100,17 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        reportReminders.completeRequest(requestCode)
+    }
+
     @Deprecated("Kept for FlutterActivity's activity result forwarding")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        reportReminders.completeRequest(requestCode)
         if (courseBackupFiles.onActivityResult(requestCode, resultCode, data)) return
         if (requestCode != REGULAR_IMPORT_REQUEST && requestCode != LAB_IMPORT_REQUEST) return
         val result = schoolImportResult ?: return

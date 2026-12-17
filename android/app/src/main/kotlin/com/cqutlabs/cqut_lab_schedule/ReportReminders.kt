@@ -23,6 +23,16 @@ class ReportReminders(private val context: Context) {
         (Build.VERSION.SDK_INT < 26 ||
             notifications.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
 
+    private var pendingRequest: MethodChannel.Result? = null
+
+    fun completeRequest(requestCode: Int) {
+        if (requestCode != NOTIFICATION_REQUEST) return
+        val result = pendingRequest ?: return
+        pendingRequest = null
+        result.success(allowed())
+    }
+
+    @Suppress("DEPRECATION")
     fun register(activity: Activity, messenger: BinaryMessenger) {
         MethodChannel(messenger, "cqut/report_reminders").setMethodCallHandler { call, result ->
             try {
@@ -33,6 +43,10 @@ class ReportReminders(private val context: Context) {
                         "allowed" to allowed(),
                     ))
                     "sync", "enable", "disable" -> {
+                        if (pendingRequest != null && call.method != "sync") {
+                            result.error("busy", "正在设置通知权限", null)
+                            return@setMethodCallHandler
+                        }
                         val edit = prefs.edit()
                         if (call.method != "sync") {
                             edit.putBoolean("enabled", call.method == "enable")
@@ -55,7 +69,7 @@ class ReportReminders(private val context: Context) {
                                 (!prefs.getBoolean("asked", false) ||
                                     activity.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
                                 prefs.edit().putBoolean("asked", true).apply()
-                                activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4911)
+                                activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_REQUEST)
                             } else {
                                 val settings = if (Build.VERSION.SDK_INT >= 26) {
                                     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -64,10 +78,12 @@ class ReportReminders(private val context: Context) {
                                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                         android.net.Uri.parse("package:" + activity.packageName))
                                 }
-                                activity.startActivity(settings)
+                                activity.startActivityForResult(settings, NOTIFICATION_REQUEST)
                             }
+                            pendingRequest = result
+                        } else {
+                            result.success(call.method == "enable")
                         }
-                        result.success(null)
                     }
                     else -> result.notImplemented()
                 }
@@ -115,6 +131,7 @@ class ReportReminders(private val context: Context) {
     }
 
     private companion object {
+        const val NOTIFICATION_REQUEST = 4911
         const val CHANNEL = "physics_reports"
         const val NOTICE = 4911
     }
