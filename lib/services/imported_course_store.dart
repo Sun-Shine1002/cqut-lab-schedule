@@ -177,6 +177,7 @@ class ImportedCourseStore {
   }
 
   static Map<String, Object?> _encode(Course course) => {
+    if (course.physicsLab != null) 'physicsLab': course.physicsLab,
     'name': course.name,
     'week': course.week,
     'weekday': course.weekday,
@@ -191,6 +192,7 @@ class ImportedCourseStore {
   Course _decode(Map<String, dynamic> record) {
     final course = Course(
       kind: kind,
+      physicsLab: record['physicsLab'] as bool?,
       name: record['name'] as String,
       week: record['week'] as int,
       weekday: record['weekday'] as int,

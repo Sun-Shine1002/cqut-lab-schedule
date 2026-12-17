@@ -94,6 +94,7 @@ Map<String, CourseDocumentClass> parseCourseDocumentTables(
       final occurrences = [
         for (final week in weeks)
           Course(
+            physicsLab: false,
             kind: kind,
             name: label,
             week: week,

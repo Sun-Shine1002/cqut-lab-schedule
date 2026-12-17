@@ -111,6 +111,7 @@ class ScheduleParser {
     }
 
     return Course(
+      physicsLab: true,
       kind: CourseKind.lab,
       name: cells[0],
       week: week,

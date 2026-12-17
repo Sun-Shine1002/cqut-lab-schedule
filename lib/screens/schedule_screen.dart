@@ -11,6 +11,7 @@ import '../services/course_document_import.dart';
 import '../services/course_document_parser.dart';
 import '../services/lab_screenshot_parser.dart';
 import '../services/regular_schedule_parser.dart';
+import '../services/report_reminders.dart';
 import '../services/school_schedule_import.dart';
 import '../services/screenshot_ocr.dart';
 import '../theme/schedule_theme.dart';
@@ -123,7 +124,21 @@ class _ScheduleScreenState extends State<ScheduleScreen>
       widget.documentSharing?.listen(_onSharedCourseDocument);
       _onSharedCourseDocument();
       unawaited(_checkForUpdate());
+      _reminders(startup: true);
     });
+  }
+
+  void _reminders({bool startup = false, bool syncOnly = false}) {
+    if (!AppUpdate.supported) return;
+    unawaited(
+      ReportReminders.configure(
+        context,
+        _calendar,
+        _importedLabs,
+        startup: startup,
+        syncOnly: syncOnly,
+      ),
+    );
   }
 
   void _onSharedCourseDocument() {
@@ -216,6 +231,7 @@ class _ScheduleScreenState extends State<ScheduleScreen>
       _kind = null;
     });
     _syncWeekPage();
+    _reminders(syncOnly: true);
   }
 
   Future<void> _openUpdate() async {
@@ -243,6 +259,7 @@ class _ScheduleScreenState extends State<ScheduleScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    _reminders(syncOnly: true);
     final today = (widget.now ?? DateTime.now)();
     if (!DateUtils.isSameDay(_today, today)) {
       setState(() => _today = today);
@@ -386,6 +403,7 @@ class _ScheduleScreenState extends State<ScheduleScreen>
       _kind = null;
     });
     _syncWeekPage();
+    _reminders(syncOnly: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('已导入 ${imported.courses.length} 条正课安排')),
     );
@@ -439,6 +457,7 @@ class _ScheduleScreenState extends State<ScheduleScreen>
       _kind = null;
     });
     _syncWeekPage();
+    _reminders(syncOnly: true);
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text('已导入 ${imported.length} 条文件课程')));
     if (pending != null && !identical(pending, documentAtSave)) {
@@ -524,6 +543,7 @@ class _ScheduleScreenState extends State<ScheduleScreen>
       _kind = CourseKind.lab;
     });
     _syncWeekPage();
+    _reminders(syncOnly: true);
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text('已保存 ${imported.length} 条实验课记录')));
   }
@@ -598,6 +618,7 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                   onBackup: widget.backup == null
                       ? null
                       : () => _openBackup(widget.backup!),
+                  onReminders: AppUpdate.supported ? () => _reminders() : null,
                   onUpdate: AppUpdate.supported ? _openUpdate : null,
                   updateAvailable: _availableUpdate != null,
                 ),
@@ -861,6 +882,7 @@ class _ScheduleHeader extends StatelessWidget {
     required this.demoLabel,
     required this.onImport,
     required this.onImportRegular,
+    required this.onReminders,
     required this.onBackup,
     required this.onUpdate,
     required this.updateAvailable,
@@ -869,6 +891,7 @@ class _ScheduleHeader extends StatelessWidget {
   final String? demoLabel;
   final VoidCallback? onImport;
   final VoidCallback? onImportRegular;
+  final VoidCallback? onReminders;
   final VoidCallback? onBackup;
   final VoidCallback? onUpdate;
   final bool updateAvailable;
@@ -941,6 +964,8 @@ class _ScheduleHeader extends StatelessWidget {
               ),
               onSelected: (action) => action(),
               itemBuilder: (_) => [
+                if (onReminders case final action?)
+                  PopupMenuItem(value: action, child: const Text('物理实验报告提醒')),
                 if (onBackup case final action?)
                   PopupMenuItem(value: action, child: const Text('课表备份与恢复')),
                 if (onUpdate case final action?)

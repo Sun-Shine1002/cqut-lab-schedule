@@ -76,6 +76,7 @@ class LabCourseDraft {
     }
     final score = grade?.trim();
     return Course(
+      physicsLab: true,
       name: courseName,
       week: courseWeek,
       weekday: courseWeekday,

@@ -10,6 +10,7 @@ class Course {
     required this.location,
     required this.teacher,
     this.kind = CourseKind.lab,
+    this.physicsLab,
     this.grade,
     this.evaluation = '',
   });
@@ -22,6 +23,9 @@ class Course {
   final String location;
   final String teacher;
   final CourseKind kind;
+
+  /// Null for legacy records without import provenance.
+  final bool? physicsLab;
   final String? grade;
   final String evaluation;
 }

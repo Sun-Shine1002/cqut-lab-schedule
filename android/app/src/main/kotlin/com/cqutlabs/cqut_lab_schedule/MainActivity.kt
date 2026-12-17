@@ -41,6 +41,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        ReportReminders(this).register(this, messenger)
         courseBackupFiles.register(messenger)
         courseDocuments.register(messenger)
         AppUpdateChannel.register(this, messenger)
